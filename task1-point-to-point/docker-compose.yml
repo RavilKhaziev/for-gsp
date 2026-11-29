@@ -1,0 +1,49 @@
+x-app: &app
+  build: .
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "${RABBITMQ_PORT:-5673}:5672"
+      - "${RABBITMQ_UI_PORT:-15673}:15672"
+    environment:
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit loopback_users []"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  dispatcher:
+    <<: *app
+    environment:
+      SERVICE_NAME: dispatcher
+    command: ["python", "dispatcher.py"]
+
+  crew-1:
+    <<: *app
+    environment:
+      SERVICE_NAME: crew-1
+      CREW_NAME: "Бригада №1"
+    command: ["python", "crew.py"]
+    restart: unless-stopped
+
+  crew-2:
+    <<: *app
+    environment:
+      SERVICE_NAME: crew-2
+      CREW_NAME: "Бригада №2"
+    command: ["python", "crew.py"]
+    restart: unless-stopped
+
+  crew-3:
+    <<: *app
+    environment:
+      SERVICE_NAME: crew-3
+      CREW_NAME: "Бригада №3"
+    command: ["python", "crew.py"]
+    restart: unless-stopped
