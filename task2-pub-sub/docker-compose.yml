@@ -1,0 +1,54 @@
+x-app: &app
+  build: .
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "${RABBITMQ_PORT:-5674}:5672"
+      - "${RABBITMQ_UI_PORT:-15674}:15672"
+    environment:
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit loopback_users []"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  trader:
+    <<: *app
+    environment:
+      SERVICE_NAME: trader
+    command: ["python", "trader.py"]
+    restart: unless-stopped
+
+  accounting:
+    <<: *app
+    environment:
+      SERVICE_NAME: accounting
+      DEPARTMENT_NAME: "Бухгалтерия"
+      QUEUE_NAME: "price.accounting"
+    command: ["python", "department.py"]
+    restart: unless-stopped
+
+  oil-depot:
+    <<: *app
+    environment:
+      SERVICE_NAME: oil-depot
+      DEPARTMENT_NAME: "Нефтебаза"
+      QUEUE_NAME: "price.oil_depot"
+    command: ["python", "department.py"]
+    restart: unless-stopped
+
+  analytics:
+    <<: *app
+    environment:
+      SERVICE_NAME: analytics
+      DEPARTMENT_NAME: "Аналитический отдел"
+      QUEUE_NAME: "price.analytics"
+      MIN_CHANGE: "1.0"
+    command: ["python", "department.py"]
+    restart: unless-stopped
