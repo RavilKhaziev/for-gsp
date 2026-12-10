@@ -1,0 +1,137 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Warehouse API",
+    "version": "1.0.0",
+    "description": "Внешний склад запчастей. Проверка читает свободный остаток и не резервирует запчасти."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8081",
+      "description": "Локальный адрес по умолчанию; в сервисе заявок задаётся WAREHOUSE_BASE_URL"
+    }
+  ],
+  "paths": {
+    "/v1/parts/{sku}/availability": {
+      "get": {
+        "operationId": "checkPartAvailability",
+        "summary": "Проверить наличие запчастей",
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "path",
+            "required": true,
+            "description": "Артикул запчасти",
+            "schema": {
+              "type": "string",
+              "example": "P-42"
+            }
+          },
+          {
+            "name": "quantity",
+            "in": "query",
+            "required": true,
+            "description": "Нужное количество",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 3
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Результат проверки. available=false — артикул известен, но запчастей не хватает.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Availability"
+                },
+                "examples": {
+                  "enough": {
+                    "summary": "Запчастей достаточно",
+                    "value": {
+                      "sku": "P-42",
+                      "quantity": 3,
+                      "available": true
+                    }
+                  },
+                  "notEnough": {
+                    "summary": "Запчастей не хватает",
+                    "value": {
+                      "sku": "P-43",
+                      "quantity": 5,
+                      "available": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный запрос",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Неизвестный артикул",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Склад временно недоступен; наличие остаётся неизвестным",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Availability": {
+        "type": "object",
+        "required": ["sku", "quantity", "available"],
+        "properties": {
+          "sku": {
+            "type": "string",
+            "example": "P-42"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 3
+          },
+          "available": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Склад временно недоступен"
+          }
+        }
+      }
+    }
+  }
+}
